@@ -1,0 +1,20 @@
+# hermes-skills
+
+Hermes Agent 向けの Cloudflare 関連スキル集。
+
+## インストール
+
+```bash
+# 個別スキル
+hermes skills install https://github.com/otsune/hermes-skills/workers-ai
+```
+
+## 収録スキル
+
+| スキル         | 説明                              |
+|----------------|-----------------------------------|
+| `workers-ai`   | Cloudflare Workers AI 推論スキル  |
+
+## ライセンス
+
+MIT
