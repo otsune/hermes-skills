@@ -1,7 +1,7 @@
 ---
 name: google-health-api
 description: "Use when fetching steps, distance, sleep, heart rate, or weight from Google Health API v4. OAuth setup, gh_auth/gh_fetch scripts, scope and filter reference."
-version: 1.0.0
+version: 1.0.1
 author: Hermes Agent
 license: MIT
 platforms: [linux, macos, windows]
@@ -17,8 +17,8 @@ metadata:
 
 Google Health API（`https://health.googleapis.com/v4`）から **歩数・距離・睡眠・心拍・体重** を取得する手順とスクリプト。参考実装: [yuki-dev26/google-health-api](https://github.com/yuki-dev26/google-health-api) の OAuth / dailyRollUp / sleep list パターンを Hermes 向けに縮小。
 
-- 資格情報: `~/.hermes/credentials/google-health/.env`
-- トークン: `~/.hermes/credentials/google-health/token.json`
+- 資格情報: **Hermes 標準** `${HERMES_HOME}/.env`（`hermes config env-path`）の `GOOGLE_CLIENT_*`、または `${HERMES_HOME}/credentials/google-health/client_secret_*.json`（詳細: `references/credentials-oauth.md`）
+- トークン: `${HERMES_HOME}/credentials/google-health/token.json`
 - 公式: [Setup](https://developers.google.com/health/setup)、[Data types](https://developers.google.com/health/data-types)
 
 ## When to Use
@@ -29,6 +29,17 @@ Google Health API（`https://health.googleapis.com/v4`）から **歩数・距�
 
 **Don't use for:** データの書き込み、ECG/IRN の初版サポート、Gemini 連携（参考リポの playground は対象外）。
 
+## インストール（skill 本体）
+
+| 経路 | コマンド |
+|------|----------|
+| **GitHub（推奨・共有）** | `hermes skills install https://github.com/otsune/hermes-skills/google-health-api` |
+| ローカル開発コピー | `~/AppData/Local/hermes/skills/productivity/google-health-api`（Windows）または `~/.hermes/skills/productivity/google-health-api` |
+
+インストール後は `skill_view(name='google-health-api')` で `scripts/` のパスを確認し、`terminal` の cwd を **skill ルート** にしてから `python scripts/gh_*.py` を実行する。
+
+メンテナ向け: ローカル変更を `otsune/hermes-skills` に反映する手順は `references/publishing-to-hermes-skills.md`。
+
 ## 前提
 
 1. GCP で Health API 有効化と OAuth クライアント（手順: `references/setup-gcp.md`）
@@ -36,15 +47,20 @@ Google Health API（`https://health.googleapis.com/v4`）から **歩数・距�
 3. リダイレクト URI: `http://127.0.0.1:8000/callback`（Console と一致させる）
 
 データ型とスコープ: `references/data-types-priority.md`  
-フィルタ例: `references/filter-examples.md`
+フィルタ例: `references/filter-examples.md`  
+v4 のリクエスト/レスポンス形（400 切り分け）: `references/api-v4-payloads.md`
 
 ## 初回セットアップ
 
 ```bash
-# 1) 資格情報ファイル
-mkdir -p ~/.hermes/credentials/google-health
-cp templates/env.example ~/.hermes/credentials/google-health/.env
-# .env を編集（CLIENT_ID / SECRET）
+# 1) 資格情報 — references/credentials-oauth.md
+#    hermes config env-path で Hermes 標準 .env のパスを確認
+mkdir -p "${HERMES_HOME:-$HOME/.hermes}/credentials/google-health"
+
+# A) Console の client_secret_*.json を credentials 配下へ（推奨）
+cp /path/to/client_secret_*.json "${HERMES_HOME:-$HOME/.hermes}/credentials/google-health/"
+
+# B) または Hermes 標準 .env に GOOGLE_CLIENT_ID / SECRET を追記（templates/env.example）
 
 # 2) skill ディレクトリへ移動（パスは環境に合わせる）
 cd ~/AppData/Local/hermes/skills/productivity/google-health-api
@@ -72,7 +88,7 @@ python scripts/gh_fetch.py --pretty
 | トークン確認 | `python scripts/gh_auth.py --check` |
 | 再認証（Testing 7日失効時） | `python scripts/gh_auth.py --force` |
 
-Hermes からは `terminal` で上記を実行し、JSON をパースしてユーザーに要約する。
+Hermes からは `terminal` で上記を実行し、JSON をパースしてユーザーに要約する。ユーザーが日本語会話を希望している場合は、表形式の要約を日本語で返す（生 JSON の丸投げは避ける）。
 
 ## 取得 JSON の形（まとめ取得）
 
@@ -103,15 +119,24 @@ Hermes からは `terminal` で上記を実行し、JSON をパースしてユ�
 
 ## Common Pitfalls
 
-1. **`.env` の場所** — skill 直下ではなく `~/.hermes/credentials/google-health/.env`
-2. **Testing モード** — リフレッシュトークンが約7日で失効 → `--force` 再認証
-3. **403 on data reads** — テストユーザー未登録、スコープ不足、旧 Fit スコープ混在（`include_granted_scopes` は使わない）
-4. **リダイレクト URI 不一致** — Console と `GOOGLE_REDIRECT_URI` を完全一致
-5. **心拍フィルタ 400** — フィールド名が環境で異なる場合は `references/filter-examples.md` と REST リファレンスで修正
-6. **シークレットを memory / git に保存しない**
+1. **資格情報の場所** — `GOOGLE_CLIENT_*` は **Hermes 標準** `${HERMES_HOME}/.env`（`hermes config env-path`）。JSON と `token.json` は `credentials/google-health/`（`references/credentials-oauth.md`）
+2. **JSON の redirect 省略** — `http://127.0.0.1/callback` はポート **80** 待ち受け。推奨は Console で `:8000` に揃える（`references/credentials-oauth.md`）
+3. **Testing モード** — リフレッシュトークンが約7日で失効 → `--force` 再認証
+4. **403 on data reads** — テストユーザー未登録、スコープ不足、旧 Fit スコープ混在（`include_granted_scopes` は使わない）
+5. **リダイレクト URI 不一致** — Console・JSON・`GOOGLE_REDIRECT_URI` を完全一致（`127.0.0.1` vs `localhost` も不可）
+6. **心拍・体重フィルタ 400** — v4 では `*.sample.start_time` は無効。`heart_rate.sample_time.physical_time` / `weight.sample_time.physical_time` を使う（`references/filter-examples.md`）
+7. **dailyRollUp 400（Unknown startTime/endTime）** — `range` は `CivilTimeInterval`: フィールド名は **`start` / `end`**（`startTime`/`endTime` ではない）。`scripts/gh_client.py` の `daily_rollup` を参照（`references/api-v4-payloads.md`）
+8. **心拍 count=0 だが raw_counts は多い** — レスポンスの `heartRate.beatsPerMinute` が文字列のことがある。数値と文字列の両方をパースする
+9. **睡眠が null** — `DataPoint` はトップレベル `interval` ではなく **`sleep.interval`** に入る。要約は interval の start/end から duration を計算
+10. **シークレットを memory / git に保存しない**
+11. **skill パス** — `hermes skills install` 後は cwd を skill ルートにしないと `python scripts/...` が失敗する（`skill_view` で `skill_dir` を確認）
+12. **JSON 読み込み ≠ API 動作** — `client_secret_*.json` が読めても `token.json` が無ければ `gh_fetch` は未認証。先に `gh_auth.py`
+13. **gh_fetch 一括取得が途中で失敗** — `fetch_health_bundle` は心拍を全ページ取得するため遅い。切り分けは `--type steps` など単体型で試し、400 なら `references/api-v4-payloads.md` の形を `gh_client.py` と照合
 
 ## Verification Checklist
 
+- [ ] `python scripts/verify_gh_config.py` が require_env OK（任意・クイック）
+- [ ] 資格情報: `.env` または `client_secret_*.json`（`references/credentials-oauth.md`）
 - [ ] `references/setup-gcp.md` のチェックリスト完了
 - [ ] `gh_auth.py` で `token.json` 作成
 - [ ] `gh_auth.py --check` が OK
@@ -126,3 +151,4 @@ Hermes からは `terminal` で上記を実行し、JSON をパースしてユ�
 | Data types | https://developers.google.com/health/data-types |
 | REST | https://developers.google.com/health/reference/rest |
 | 参考リポ | https://github.com/yuki-dev26/google-health-api |
+| 公開レジストリ | https://github.com/otsune/hermes-skills/tree/main/google-health-api |

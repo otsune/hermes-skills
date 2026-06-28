@@ -10,7 +10,7 @@
 - [ ] **承認済みのリダイレクト URI** に `http://127.0.0.1:8000/callback` を追加（本 skill のデフォルト）
 - [ ] [Audience](https://console.developers.google.com/auth/audience) で **Testing** + テストユーザーに自分の Google メールを追加
 - [ ] [Data Access / Scopes](https://console.developers.google.com/auth/scopes) で Google Health API の readonly スコープを追加（`references/data-types-priority.md` 参照）
-- [ ] クライアント ID / シークレットを `~/.hermes/credentials/google-health/.env` に保存（`templates/env.example` 参照）
+- [ ] クライアント ID / シークレットを保存: JSON → `${HERMES_HOME}/credentials/google-health/`、または `GOOGLE_CLIENT_*` を Hermes 標準 `${HERMES_HOME}/.env` に（`references/credentials-oauth.md`）
 
 ## リダイレクト URI
 

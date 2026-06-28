@@ -49,8 +49,8 @@ class HealthClient:
         path = DATA_TYPE_PATH[data_type]
         body = {
             "range": {
-                "startTime": civil_date(start),
-                "endTime": civil_date(end),
+                "start": civil_date(start),
+                "end": civil_date(end),
             },
             "windowSizeDays": 1,
         }
@@ -101,15 +101,15 @@ class HealthClient:
 
     def list_heart_rate(self, start: date, end: date) -> list[dict]:
         filter_expr = (
-            f'heart_rate.sample.start_time >= "{iso_utc_start(start)}" AND '
-            f'heart_rate.sample.start_time < "{iso_utc_start(end)}"'
+            f'heart_rate.sample_time.physical_time >= "{iso_utc_start(start)}" AND '
+            f'heart_rate.sample_time.physical_time < "{iso_utc_start(end)}"'
         )
         return self.list_data_points("heart_rate", filter_expr)
 
     def list_weight(self, start: date, end: date) -> list[dict]:
         filter_expr = (
-            f'weight.sample.start_time >= "{iso_utc_start(start)}" AND '
-            f'weight.sample.start_time < "{iso_utc_start(end)}"'
+            f'weight.sample_time.physical_time >= "{iso_utc_start(start)}" AND '
+            f'weight.sample_time.physical_time < "{iso_utc_start(end)}"'
         )
         return self.list_data_points("weight", filter_expr)
 
@@ -118,7 +118,8 @@ def _dedupe_sleep(points: list[dict]) -> list[dict]:
     seen: set[tuple[str, str]] = set()
     out: list[dict] = []
     for p in points:
-        interval = p.get("interval") or {}
+        sleep = p.get("sleep") or {}
+        interval = sleep.get("interval") or p.get("interval") or {}
         st = interval.get("startTime") or interval.get("start_time") or ""
         et = interval.get("endTime") or interval.get("end_time") or ""
         key = (st, et)
@@ -132,10 +133,18 @@ def _dedupe_sleep(points: list[dict]) -> list[dict]:
 def _rollup_steps_summary(rows: list[dict]) -> list[dict]:
     result = []
     for row in rows:
-        interval = row.get("interval") or {}
-        civil = interval.get("civilStartTime") or interval.get("civil_start_time") or {}
+        civil = row.get("civilStartTime") or row.get("civil_start_time") or {}
+        if not civil:
+            interval = row.get("interval") or {}
+            civil = interval.get("civilStartTime") or interval.get("civil_start_time") or {}
         d = civil.get("date") or {}
-        count = row.get("countSum") or row.get("count_sum")
+        steps_block = row.get("steps") or {}
+        count = (
+            row.get("countSum")
+            or row.get("count_sum")
+            or steps_block.get("countSum")
+            or steps_block.get("count_sum")
+        )
         if d and count is not None:
             result.append(
                 {
@@ -149,10 +158,18 @@ def _rollup_steps_summary(rows: list[dict]) -> list[dict]:
 def _rollup_distance_km(rows: list[dict]) -> list[dict]:
     result = []
     for row in rows:
-        interval = row.get("interval") or {}
-        civil = interval.get("civilStartTime") or interval.get("civil_start_time") or {}
+        civil = row.get("civilStartTime") or row.get("civil_start_time") or {}
+        if not civil:
+            interval = row.get("interval") or {}
+            civil = interval.get("civilStartTime") or interval.get("civil_start_time") or {}
         d = civil.get("date") or {}
-        mm = row.get("millimetersSum") or row.get("millimeters_sum")
+        dist_block = row.get("distance") or {}
+        mm = (
+            row.get("millimetersSum")
+            or row.get("millimeters_sum")
+            or dist_block.get("millimetersSum")
+            or dist_block.get("millimeters_sum")
+        )
         if d and mm is not None:
             result.append(
                 {
@@ -166,15 +183,27 @@ def _rollup_distance_km(rows: list[dict]) -> list[dict]:
 def _sleep_summary(points: list[dict]) -> list[dict]:
     lines = []
     for p in points:
-        interval = p.get("interval") or {}
-        dur = p.get("duration") or {}
+        sleep = p.get("sleep") or {}
+        interval = sleep.get("interval") or p.get("interval") or {}
+        dur = sleep.get("duration") or p.get("duration") or {}
         minutes = dur.get("minutes") or dur.get("totalMinutes")
         if minutes is None and isinstance(dur.get("seconds"), (int, float)):
             minutes = int(dur["seconds"]) // 60
+        st = interval.get("startTime") or interval.get("start_time")
+        et = interval.get("endTime") or interval.get("end_time")
+        if minutes is None and st and et:
+            try:
+                from datetime import datetime
+
+                fmt = "%Y-%m-%dT%H:%M:%SZ"
+                delta = datetime.strptime(et, fmt) - datetime.strptime(st, fmt)
+                minutes = int(delta.total_seconds() // 60)
+            except ValueError:
+                minutes = None
         lines.append(
             {
-                "start": interval.get("startTime") or interval.get("start_time"),
-                "end": interval.get("endTime") or interval.get("end_time"),
+                "start": st,
+                "end": et,
                 "duration_minutes": minutes,
             }
         )
@@ -184,11 +213,14 @@ def _sleep_summary(points: list[dict]) -> list[dict]:
 def _heart_rate_summary(points: list[dict]) -> dict[str, Any]:
     values: list[float] = []
     for p in points:
-        sample = p.get("sample") or p.get("value") or p
+        sample = p.get("heartRate") or p.get("heart_rate") or p.get("sample") or p.get("value") or p
         for key in ("beatsPerMinute", "beats_per_minute", "bpm", "value"):
             v = sample.get(key) if isinstance(sample, dict) else None
             if isinstance(v, (int, float)):
                 values.append(float(v))
+                break
+            if isinstance(v, str) and v.strip().isdigit():
+                values.append(float(v.strip()))
                 break
     if not values:
         return {"count": 0, "avg_bpm": None, "min_bpm": None, "max_bpm": None}
@@ -203,8 +235,14 @@ def _heart_rate_summary(points: list[dict]) -> dict[str, Any]:
 def _weight_summary(points: list[dict]) -> list[dict]:
     out = []
     for p in points:
-        sample = p.get("sample") or {}
-        ts = sample.get("startTime") or sample.get("start_time")
+        sample = p.get("weight") or p.get("sample") or {}
+        st_block = sample.get("sampleTime") or sample.get("sample_time") or {}
+        ts = (
+            sample.get("startTime")
+            or sample.get("start_time")
+            or (st_block.get("physicalTime") if isinstance(st_block, dict) else None)
+            or (st_block.get("physical_time") if isinstance(st_block, dict) else None)
+        )
         kg = sample.get("kilograms") or sample.get("weightKg") or sample.get("weight_kg")
         if kg is None:
             g = sample.get("grams") or sample.get("weightGrams")
