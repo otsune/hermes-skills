@@ -1,6 +1,6 @@
 # hermes-skills
 
-Hermes Agent 向けの Cloudflare 関連スキル集。
+Hermes Agent 向けのスキル集（Cloudflare 運用・Google Health API など）。
 
 ## インストール
 
@@ -14,14 +14,24 @@ hermes skills install https://github.com/otsune/hermes-skills/google-health-api
 
 ## 収録スキル
 
-| スキル              | 説明                                      |
-|---------------------|-------------------------------------------|
-| `workers-ai`        | Cloudflare Workers AI 推論スキル          |
-| `wrangler`          | Wrangler CLI 操作・デプロイ・管理スキル   |
+| スキル | 説明 |
+|--------|------|
+| `workers-ai` | Cloudflare Workers AI 推論スキル |
+| `wrangler` | Wrangler CLI 操作・デプロイ・管理スキル |
 | `cloudflare-tunnel` | Cloudflare Tunnel（cloudflared）運用スキル |
-| `google-health-api` | Google Health API v4 から歩数・距離・睡眠・心拍・体重を取得 |
+| `google-health-api` | Google Health API **v4** から歩数・距離・睡眠・心拍・体重を取得（`gh_auth` / `gh_fetch`、`verify_gh_config`、OAuth・フィルタ早見） |
+
+### `google-health-api` クイックスタート
+
+```bash
+# skill ルートに cd（例: ~/.hermes/skills/productivity/google-health-api または install 先）
+python scripts/verify_gh_config.py
+python scripts/gh_auth.py          # 初回のみ
+python scripts/gh_fetch.py --pretty
+```
+
+v4 の `dailyRollUp`・list フィルタの注意は `google-health-api/references/api-v4-payloads.md` を参照。
 
 ## ライセンス
 
 MIT
-```
