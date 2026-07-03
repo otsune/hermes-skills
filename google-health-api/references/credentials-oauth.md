@@ -53,6 +53,17 @@ Console・JSON・`GOOGLE_REDIRECT_URI`・実際の待ち受けを完全一致。
 
 **JSON 読み込み OK ≠ API 動作 OK** — `token.json` が無ければ `gh_fetch` は未認証。
 
+## OAuth Testing モード・トークン運用
+
+| 事象 | 対応 |
+|------|------|
+| アクセストークン期限切れ | `gh_auth.py` / `gh_fetch` が自動 refresh（約1時間ごと） |
+| `invalid_grant` / refresh_token 7日失効（Testing） | **リフレッシュでは復旧不可** → `python scripts/gh_auth.py --force` |
+| 無人 cron | 日次 `python scripts/gh_token_cron_check.py`（`no_agent` cron + `deliver=telegram:<id>`）。成功時は無出力で配信なし、失敗時のみ Telegram に再認証案内 |
+| 本番公開 + CASA | restricted スコープ向け。個人利用では 7 日ごとの再同意リマインド運用が現実的 |
+
+認可 URL は `access_type=offline` と `prompt=consent` で refresh_token 欠落を防ぐ（`gh_auth.py`）。
+
 ## クイック検証（エージェント向け）
 
 skill ルートで `python scripts/verify_gh_config.py`（アドホック・CI ではない）。
