@@ -44,7 +44,10 @@ def main() -> None:
         token = get_valid_access_token()
     except RuntimeError as exc:
         print(str(exc), file=sys.stderr)
-        print("ヒント: python scripts/gh_auth.py", file=sys.stderr)
+        if "gh_auth.py --force" in str(exc) or "未認証" in str(exc):
+            print("ヒント: python scripts/gh_auth.py --force", file=sys.stderr)
+        else:
+            print("ヒント: python scripts/gh_auth.py", file=sys.stderr)
         sys.exit(1)
 
     start, end = default_range(args.days)

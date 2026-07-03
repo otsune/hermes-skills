@@ -1,0 +1,12 @@
+# OAuth secrets (never commit)
+client_secret_*.json
+!templates/client_secret.example.json
+credentials.json
+client_secret.json
+oauth_client.json
+token.json
+*.token
+
+# Python
+__pycache__/
+*.py[cod]

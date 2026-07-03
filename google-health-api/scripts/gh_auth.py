@@ -3,7 +3,9 @@
 from __future__ import annotations
 
 import json
+import os
 import secrets
+import stat
 import sys
 import threading
 import time
@@ -37,6 +39,8 @@ def load_token() -> dict | None:
 def save_token(token: dict) -> None:
     ensure_credentials_dir()
     TOKEN_PATH.write_text(json.dumps(token, indent=2), encoding="utf-8")
+    if os.name != "nt":
+        os.chmod(TOKEN_PATH, stat.S_IRUSR | stat.S_IWUSR)
 
 
 def build_authorize_url(client_id: str, redirect_uri: str, state: str) -> str:
@@ -46,6 +50,7 @@ def build_authorize_url(client_id: str, redirect_uri: str, state: str) -> str:
         "response_type": "code",
         "scope": " ".join(SCOPES),
         "access_type": "offline",
+        "prompt": "consent",
         "state": state,
     }
     return f"{AUTH_URL}?{urlencode(params)}"
@@ -84,6 +89,16 @@ def refresh_access_token(token: dict, client_id: str, client_secret: str) -> dic
                 "client_secret": client_secret,
             },
         )
+        if response.status_code >= 400:
+            try:
+                err_body = response.json()
+            except Exception:
+                err_body = {}
+            if err_body.get("error") == "invalid_grant":
+                raise RuntimeError(
+                    "refresh_token が無効です（OAuth Testing の約7日失効・取り消し・長期未使用）。"
+                    " python scripts/gh_auth.py --force で再認証してください。"
+                )
         response.raise_for_status()
         refreshed = response.json()
         refreshed["refresh_token"] = token.get(
