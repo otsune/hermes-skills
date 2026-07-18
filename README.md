@@ -1,6 +1,6 @@
 # hermes-skills
 
-Hermes Agent 向けのスキル集（Cloudflare 運用・Google Health API など）。
+Hermes Agent 向けのスキル集（Cloudflare 運用・Google Health API・X 短報など）。
 
 ## インストール
 
@@ -10,6 +10,7 @@ hermes skills install https://github.com/otsune/hermes-skills/workers-ai
 hermes skills install https://github.com/otsune/hermes-skills/wrangler
 hermes skills install https://github.com/otsune/hermes-skills/cloudflare-tunnel
 hermes skills install https://github.com/otsune/hermes-skills/google-health-api
+hermes skills install https://github.com/otsune/hermes-skills/whathappened
 ```
 
 ## 収録スキル
@@ -20,6 +21,7 @@ hermes skills install https://github.com/otsune/hermes-skills/google-health-api
 | `wrangler` | Wrangler CLI 操作・デプロイ・管理スキル |
 | `cloudflare-tunnel` | Cloudflare Tunnel（cloudflared）運用スキル |
 | `google-health-api` | Google Health API **v4** から歩数・距離・睡眠・心拍・体重を取得（`gh_auth` / `gh_fetch`、`verify_gh_config`、OAuth・フィルタ早見） |
+| `whathappened` | X上の出来事+世論の短報（Hermes `x_search`） |
 
 ### `google-health-api` クイックスタート
 
