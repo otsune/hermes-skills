@@ -20,18 +20,22 @@ hermes-skills/
 ## 同期レシピ（Windows / git-bash）
 
 ```bash
-# 1) ローカル skill → リポジトリ
-REPO=~/Documents/hermes-skills   # clone 先
+# 1) ローカル skill → リポジトリ（__pycache__ を持ち込まない）
+REPO=~/Documents/hermes-skills
 SRC=~/AppData/Local/hermes/skills/productivity/google-health-api
-rm -rf "$REPO/google-health-api"
-cp -r "$SRC" "$REPO/google-health-api"
+DEST="$REPO/google-health-api"
 
-# 2) README に行が無ければ追加:
-# hermes skills install https://github.com/otsune/hermes-skills/google-health-api
+cp -f "$SRC/SKILL.md" "$DEST/"
+cp -rf "$SRC/references" "$DEST/"
+cp -f "$SRC/scripts/"*.py "$DEST/scripts/"
+cp -rf "$SRC/templates" "$DEST/"
+find "$DEST" -type d -name __pycache__ -exec rm -rf {} + 2>/dev/null || true
+
+# 2) スキル説明・クイックスタートが変わったら README.md も更新
 
 cd "$REPO"
 git add google-health-api README.md
-git commit -m "feat(skills): update google-health-api"
+git commit -m "fix(google-health-api): <要約>"   # 例: align gh_client with Health API v4
 git push origin main
 ```
 

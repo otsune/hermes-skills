@@ -56,6 +56,22 @@ def build_authorize_url(client_id: str, redirect_uri: str, state: str) -> str:
     return f"{AUTH_URL}?{urlencode(params)}"
 
 
+def _record_refresh_lifetime(token: dict) -> None:
+    """Persist refresh-token lifetime so we can warn before it expires.
+
+    Official Google response MAY include `refresh_token_expires_in` (seconds).
+    Testing-mode refresh tokens expire ~7 days; without recording *when* we
+    got it we cannot compute the absolute expiry. Always stamp the obtained
+    time alongside it.
+    """
+    token["refresh_token_obtained_at"] = int(time.time())
+    if "refresh_token_expires_in" in token:
+        try:
+            int(token["refresh_token_expires_in"])
+        except (TypeError, ValueError):
+            token.pop("refresh_token_expires_in", None)
+
+
 def exchange_code(
     code: str, client_id: str, client_secret: str, redirect_uri: str
 ) -> dict:
@@ -73,6 +89,7 @@ def exchange_code(
         response.raise_for_status()
         token = response.json()
         token["obtained_at"] = int(time.time())
+        _record_refresh_lifetime(token)
         return token
 
 
@@ -105,7 +122,28 @@ def refresh_access_token(token: dict, client_id: str, client_secret: str) -> dic
             "refresh_token", refreshed.get("refresh_token")
         )
         refreshed["obtained_at"] = int(time.time())
+        _record_refresh_lifetime(refreshed)
         return refreshed
+
+
+def refresh_token_expiry(token: dict) -> tuple[int | None, int | None]:
+    """Return (absolute_expiry_epoch, remaining_seconds) for the refresh token.
+
+    Both values are None when the token has no lifetime info (e.g. a
+    Production-mode refresh token, which Google does not attach an expiry to).
+    """
+    expires_in = token.get("refresh_token_expires_in")
+    obtained_at = token.get("refresh_token_obtained_at")
+    if expires_in is None or obtained_at is None:
+        return None, None
+    try:
+        expires_in = int(expires_in)
+        obtained_at = int(obtained_at)
+    except (TypeError, ValueError):
+        return None, None
+    if expires_in <= 0:
+        return None, None
+    return obtained_at + expires_in, (obtained_at + expires_in) - int(time.time())
 
 
 def is_expired(token: dict) -> bool:
@@ -204,7 +242,18 @@ def main() -> None:
     if args.check:
         try:
             get_valid_access_token()
-            print("OK: 有効なアクセストークンがあります。")
+            epoch, remaining = refresh_token_expiry(load_token() or {})
+            if epoch is not None and remaining is not None:
+                from datetime import datetime, timezone
+
+                exp = datetime.fromtimestamp(epoch, tz=timezone.utc).strftime(
+                    "%Y-%m-%d %H:%M UTC"
+                )
+                days = remaining // 86400
+                print(f"OK: 有効なアクセストークンがあります。")
+                print(f"    refresh_token 失効予定: {exp}（残り約 {days} 日）")
+            else:
+                print("OK: 有効なアクセストークンがあります。")
         except Exception as exc:
             print(f"NG: {exc}", file=sys.stderr)
             sys.exit(1)

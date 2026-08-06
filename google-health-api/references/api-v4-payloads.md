@@ -74,6 +74,14 @@ sleep.interval.end_time >= "2026-06-21T00:00:00Z" AND sleep.interval.end_time < 
 
 `duration` が無いときは start/end の差分で `duration_minutes` を算出。
 
+## よくある API エラー文言 → 対処
+
+| メッセージ（抜粋） | 原因 | 対処 |
+|-------------------|------|------|
+| `Unknown name "startTime" at 'range'` | dailyRollUp の `CivilTimeInterval` フィールド名 | `range.start` / `range.end` に変更（`gh_client.daily_rollup`） |
+| `Member 'heart_rate.sample.start_time' is not supported` | 旧フィルタフィールド | `heart_rate.sample_time.physical_time`（体重は `weight.sample_time.physical_time`） |
+| `INVALID_DATA_POINT_FILTER` + 上記 Member | 同上 | `references/filter-examples.md` と list 公式の filter 表を照合 |
+
 ## 切り分け手順（Hermes）
 
 1. `gh_auth.py --check` → トークン OK
@@ -82,4 +90,4 @@ sleep.interval.end_time >= "2026-06-21T00:00:00Z" AND sleep.interval.end_time < 
 4. 睡眠が null → `sleep.interval` パースを疑う
 5. `heart_rate.count` が 0 で `raw_counts.heart_rate` が大きい → BPM の文字列パースを疑う
 
-実装の正: 本 skill の `scripts/gh_client.py`（v1.0.1 以降）。
+実装の正: 本 skill の `scripts/gh_client.py`（v1.0.2 以降）。

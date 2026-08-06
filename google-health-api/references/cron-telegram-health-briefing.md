@@ -15,10 +15,29 @@ Hermes `cronjob` で `gh_fetch` 結果を要約し、**gateway 経由で Telegra
 | `schedule` | `0 11 * * *`（毎日 11:00、マシンのローカル TZ） |
 | `skills` | `["google-health-api"]` |
 | `enabled_toolsets` | `["terminal", "file", "skills"]` |
-| `deliver` | `telegram:<chat_id>`（例: `telegram:7663315679`） |
+| `deliver` | `telegram:<chat_id>` または **トピック指定** `telegram:<chat_id>:<thread_id>`（例: `telegram:7663315679:580`） |
 | `attach_to_session` | `true`（返信で続きの相談を可能に） |
 
 **TUI から作った cron** は `deliver=origin` だと GUI セッションにしか届かない。Telegram には必ず `deliver=telegram:<id>` を明示する。
+
+### Telegram DM の特定トピック（スレッド）へ届ける
+
+`chat_id` のみだと DM のメインに届き、フォーラムトピックには入らない。3 段形式:
+
+```text
+telegram:<chat_id>:<thread_id>
+```
+
+| 情報の取り方 | 例 |
+|--------------|-----|
+| `channel_directory.json` の `platforms.telegram[]` | `id` が `7663315679:580` → `deliver=telegram:7663315679:580` |
+| 会話の `thread: 580` | 同じ chat_id と組み合わせる |
+
+```bash
+hermes cron edit <job_id> --deliver "telegram:<chat_id>:<thread_id>"
+```
+
+健康ブリーフィングと OAuth 日次監視を同じトピックに揃えるなら、**両方の job_id** に同じ `deliver` を設定する。
 
 ## プロンプト骨子（コピー用）
 
@@ -49,17 +68,25 @@ Hermes `cronjob` で `gh_fetch` 結果を要約し、**gateway 経由で Telegra
 | `no_agent` | `true` |
 | `script` | `google-health-token-check.py`（`~/AppData/Local/hermes/scripts/` に配置。skill の `scripts/gh_token_cron_check.py` と同期） |
 | `workdir` | google-health-api スキルルートの絶対パス |
-| `deliver` | `telegram:<chat_id>`（`channel_directory.json` または既存健康 cron と同じ id） |
+| `deliver` | ブリーフィングと同じ `telegram:<chat_id>` または `telegram:<chat_id>:<thread_id>` |
 
 成功時は stdout 空のため **Telegram には送られない**（ウォッチドッグパターン）。失敗時のみ再認証手順を配信。
 
 ## テスト
 
-```text
-cronjob action=run job_id=<job_id>
+```bash
+hermes cron run <job_id>
+# または cronjob action=run job_id=<job_id>
 ```
 
-`last_status: ok` かつ `last_delivery_error: null` を確認。Telegram に届かない場合は gateway と `deliver` を再確認。
+| 確認先 | 期待 |
+|--------|------|
+| `hermes cron list` / `jobs.json` の `last_status` | `ok` |
+| `last_delivery_error` | `null` |
+| `hermes cron status` | Gateway 稼働 |
+| `%LOCALAPPDATA%\\hermes\\cron\\output\\<job_id>\\`（Windows） | 最新 `*.md` の `## Response` |
+
+トピック配信なら `deliver` が **3 段**か確認。短時間の二重 `run` で CLI が `Ran now: failed` と出ても、`jobs.json` の最終 `last_status` と output の最新ファイルで判断する。
 
 ## GitHub 正本
 
