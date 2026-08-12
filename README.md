@@ -11,6 +11,7 @@ hermes skills install https://github.com/otsune/hermes-skills/wrangler
 hermes skills install https://github.com/otsune/hermes-skills/cloudflare-tunnel
 hermes skills install https://github.com/otsune/hermes-skills/google-health-api
 hermes skills install https://github.com/otsune/hermes-skills/whathappened
+hermes skills install https://github.com/otsune/hermes-skills/github
 ```
 
 ## 収録スキル
@@ -22,6 +23,7 @@ hermes skills install https://github.com/otsune/hermes-skills/whathappened
 | `cloudflare-tunnel` | Cloudflare Tunnel（cloudflared）運用スキル |
 | `google-health-api` | Google Health API **v4** から歩数・距離・睡眠・心拍・体重を取得（`gh_auth` / `gh_fetch`、`verify_gh_config`、OAuth・フィルタ早見） |
 | `whathappened` | X上の出来事+世論の短報（Hermes `x_search`） |
+| `github` | GitHub 運用統合スキル（auth・repo・issues・PR・code-review・計測）。コミット/PR 文面は tbaggery + cbea.ms 7ルール + Conventional Commits + Google style をゲートに適用 |
 
 ### `google-health-api` クイックスタート
 
