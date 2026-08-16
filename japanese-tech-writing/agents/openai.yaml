@@ -1,0 +1,4 @@
+interface:
+  display_name: "日本語技術文書"
+  short_description: "日本語の技術文書を厳密で読みやすく一貫した文章に整える"
+  default_prompt: "Use $japanese-tech-writing to write or revise this Japanese technical text."

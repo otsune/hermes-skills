@@ -1,0 +1,4 @@
+interface:
+  display_name: "認知リズム文章術"
+  short_description: "日本語の説明文に認知モードの切替と読み進める推進力を与える"
+  default_prompt: "Use $cognitive-rhythm-writing to revise this Japanese explanatory prose so it sustains attention without inventing facts."
