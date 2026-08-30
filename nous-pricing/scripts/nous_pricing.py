@@ -8,11 +8,33 @@ Usage: nous_pricing.py [provider] [filter]
 import os
 import sys
 
-if sys.executable != "/home/otsune/hermes-agent/.venv/bin/python":
-    venv = "/home/otsune/hermes-agent/.venv/bin/python"
-    os.execv(venv, [venv, __file__] + sys.argv[1:])
+# --- portable Hermes install/venv resolution (Windows + POSIX) ---
+def _find_hermes_root():
+    if os.environ.get("HERMES_AGENT_DIR"):
+        return os.environ["HERMES_AGENT_DIR"]
+    home = os.path.expanduser("~")
+    loc = os.environ.get("LOCALAPPDATA", os.path.join(home, "AppData", "Local"))
+    for c in (os.path.join(loc, "hermes", "hermes-agent"),
+              os.path.join(home, "hermes-agent"),
+              "/home/otsune/hermes-agent"):
+        if os.path.isdir(c):
+            return c
+    return None
 
-sys.path.insert(0, "/home/otsune/hermes-agent")
+def _venv_python(root):
+    for p in (os.path.join(root, "venv", "Scripts", "python.exe"),
+              os.path.join(root, "venv", "bin", "python")):
+        if os.path.exists(p):
+            return p
+    return None
+
+_ROOT = _find_hermes_root()
+_VENV = _venv_python(_ROOT) if _ROOT else None
+if _VENV and sys.executable != _VENV:
+    os.execv(_VENV, [_VENV, __file__] + sys.argv[1:])
+
+if _ROOT:
+    sys.path.insert(0, _ROOT)
 from hermes_cli.models import get_pricing_for_provider
 
 
