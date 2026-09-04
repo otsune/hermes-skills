@@ -29,6 +29,5 @@ A. CURRENT PROBLEMS / B. KEEP / C. REMOVE / D. MOVE ELSEWHERE / E. MISSING BEHAV
 - main (3025→955): role + 5-step build workflow + defaults + boundaries; system-prompt duplicates removed.
 - secretary (9493→1739): capture/triage/due-date/weekly-review/report-signal/proactive + 3-way comms + gws tooling; pyramid spec → skill.
 - url_memo (1761→252): triage 3-branch + trust boundary; tool table → skill.
-- toomo: `toomo.jpとの共同作業用Discord bot。質疑応答・調査・タスク管理を扱う。`
-- dmoc: `大松との共同作業用Discord bot。`
-- Rule learned: same-text profiles with different roles (dmoc/toomo) need a 1-line role each; filler ("friendly assistant") never changes behavior.
+- toomo: 共同作業用Discord bot。質疑応答・調査・タスク管理を扱う（相手先はローカルのみ）。
+- Role-defined collaboration profiles: 1-line role each (counterparty + scope); filler ("friendly assistant") never changes behavior.
