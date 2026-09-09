@@ -1,12 +1,32 @@
 ---
 name: japanese-tech-writing
-description: Use when Codex writes, rewrites, or reviews Japanese technical books, articles, documentation, or explanatory prose, especially when the text needs compatible paragraph structure, rigorous argumentation, controlled reader load, restrained rhetoric, removal of verbose LLM-like phrasing, or avoidance of translated figurative language and personification (e.g. "運ぶ", "効く", "開かれた問い").
+description: Use when Codex writes, rewrites, or reviews Japanese technical books, articles, documentation, or explanatory prose, especially when the text needs consistent formatting, compatible paragraph structure, rigorous argumentation, controlled reader load, restrained rhetoric, removal of verbose LLM-like phrasing, or avoidance of translated figurative language and personification (e.g. "運ぶ", "効く", "開かれた問い").
 license: Unlicense（ https://gist.github.com/k16shikano/67625f2a7d96e3bbdfae8d571a936063 ）
 ---
 
 # 日本語技術文書の文章規範
 
 日本語で技術的な原稿（書籍の章、記事、解説文）を書く・推敲するときは、以下の規範に従う。
+
+## 推敲前の事実台帳
+
+既存稿を推敲するときは、原文が明示する人物、数値、因果関係、時系列、比較条件、実装要素を先に列挙する。
+
+推敲後の各事実を台帳へ対応づけ、原文にない機構、区間、測定結果、具体例を補わない。
+文章を滑らかにするための補足も、事実を増やすなら加えない。
+関係が不明な事実は別々に記述し、不明であることを保つ。
+
+## 整形
+
+- 一文ごとに改行する。段落の区切りは空行で示す。
+- コード、差分、ログ、設定ファイルの断片はコードブロックで示す。
+- 用語の由来や定式化の名称など、本筋から一段外れる補足は、本文に並べず脚注（`[^ラベル]`）に降ろす。
+- 定義や分類の列挙は箇条書きで示してよい。定義される用語は太字にする。
+- 用語を本文中で初めて定義・導入するときも、その語は太字にする。すでに導入した語を話題として指すとき、引用、通称には「」を使い、太字と使い分ける（初出の定義は太字、以後の言及は「」）。
+- ダッシュ（em ダッシュ `—`、horizontal bar `―`、いわゆる2倍ダッシュ「——」）を日本語の地の文・見出しで使わない。同格・補足の挿入（「A——挿入——B」）は括弧（）に、言い換え・敷衍（「A——B」）は句点で二文に分けるか読点でつなぐ。範囲を示す en ダッシュ `–` や英語の複合語（`Curry–Howard` など）、コードブロック・書誌情報は対象外。
+- 中黒（・）を日本語の並列で使わない。ただし単一の固有名詞の内部では使ってよい。
+- 見出し・コラム見出しに、区切り線（罫線 `─` U+2500 やダッシュ類）で「種別──主題」「主題──概念」のように二要素を詰め込まない。見出しは単一の自然な句にする（要素を一つに絞るか、助詞・読点でつなぐ）。コラム見出しも「基礎」「補足」のような種別名だけで済ませず、「同値関係としての分類」「ループ不変条件と帰納法」のように内容を特定する。
+- 用語とその定義を並べる箇条書きは、区切り線ではなく全角コロンで「**用語**：説明」と書く。
 
 ## 段落と論証の構成
 
