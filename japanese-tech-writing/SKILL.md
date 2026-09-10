@@ -2,6 +2,7 @@
 name: japanese-tech-writing
 description: Use when Codex writes, rewrites, or reviews Japanese technical books, articles, documentation, or explanatory prose, especially when the text needs consistent formatting, compatible paragraph structure, rigorous argumentation, controlled reader load, restrained rhetoric, removal of verbose LLM-like phrasing, or avoidance of translated figurative language and personification (e.g. "運ぶ", "効く", "開かれた問い").
 license: Unlicense（ https://gist.github.com/k16shikano/67625f2a7d96e3bbdfae8d571a936063 ）
+source: https://github.com/otsune/hermes-skills/tree/main/japanese-tech-writing
 ---
 
 # 日本語技術文書の文章規範

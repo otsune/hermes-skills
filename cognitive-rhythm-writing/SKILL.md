@@ -1,6 +1,7 @@
 ---
 name: cognitive-rhythm-writing
 description: Use when Codex writes or revises Japanese explanatory prose that is dense but flat, monotonous, tiring, or technically correct yet difficult to keep reading, especially for chapters, articles, and long-form explanations that need cognitive rhythm without invented drama.
+source: https://github.com/otsune/hermes-skills/tree/main/cognitive-rhythm-writing
 ---
 
 # 認知リズムを生むための日本語ライティング規範
